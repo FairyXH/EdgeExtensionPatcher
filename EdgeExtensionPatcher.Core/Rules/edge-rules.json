@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "edge-151-win-x64",
+      "displayName": "Microsoft Edge 151.x (x64)",
+      "minVersion": "151.0.0.0",
+      "maxVersion": "151.999.999.999",
+      "testedBuilds": [
+        {
+          "version": "151.0.4129.93",
+          "sha256": "2de1091cc0ba4ccd44ca34676568b217ab2019f3f91d5c744f8d86cd1fe85bb7",
+          "patchedSha256": "2d6aac20004cfad619c78b3084b9b09d0b8837386a36f175ff50f3bd7bfbdfdc"
+        }
+      ],
+      "rules": [
+        {
+          "id": "devmode-getter",
+          "title": "Force GetCurrentDeveloperMode() to return true",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "?? ?? ?? ?? ?? ?? CE E8 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 85 C0",
+              "edits": [
+                {
+                  "offset": 0,
+                  "original": "56 48 83 EC 20 89",
+                  "patched": "B8 01 00 00 00 C3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "devmode-toggle",
+          "title": "Force profile developer-mode updates to stay enabled",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "80 7C 24 39 00 0F 84 ?? ?? ?? ?? ?? ?? ?? ?? 48 89 C1 E8 ?? ?? ?? ??",
+              "edits": [
+                {
+                  "offset": 11,
+                  "original": "8A 54 24 38",
+                  "patched": "31 D2 FF C2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "devmode-ui",
+          "title": "Report inDeveloperMode=true in developerPrivate profile info",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "48 89 F1 E8 ?? ?? ?? ?? ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 8D 94 24 80 00 00 00 48 89 02 4C 89 72 08 48 89 F1 E8 ?? ?? ?? ??",
+              "edits": [
+                {
+                  "offset": 8,
+                  "original": "44 8A 47 02",
+                  "patched": "41 B0 01 90"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "devmode-load-unpacked",
+          "title": "Bypass the load-unpacked developer-mode guard",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "48 89 C1 E8 ?? ?? ?? ?? 84 C0 ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8D 9C 24 F0 00 00 00",
+              "edits": [
+                {
+                  "offset": 10,
+                  "original": "75 24",
+                  "patched": "EB 24"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "devmode-warning",
+          "title": "Suppress the developer-mode extension startup warning",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "56 48 83 EC 20 48 89 D6 48 89 D1 E8 ?? ?? ?? ?? 89 C1 B0 01 83 F9 04 74 0E 48 89 F1 E8 ?? ?? ?? ?? 83 F8 08 0F 94 C0 48 83 C4 20 5E C3",
+              "edits": [
+                {
+                  "offset": 22,
+                  "original": "04",
+                  "patched": "FF"
+                },
+                {
+                  "offset": 35,
+                  "original": "08",
+                  "patched": "FF"
+                }
+              ]
+            },
+            {
+              "pattern": "56 48 83 EC 20 48 89 D6 48 89 D1 E8 ?? ?? ?? ?? 89 C1 B0 01 83 F9 FF 74 0E 48 89 F1 E8 ?? ?? ?? ?? 83 F8 FF 0F 94 C0 48 83 C4 20 5E C3",
+              "edits": [
+                {
+                  "offset": 22,
+                  "original": "04",
+                  "patched": "FF"
+                },
+                {
+                  "offset": 35,
+                  "original": "08",
+                  "patched": "FF"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "install-verifier-store-trust",
+          "title": "Treat off-store extensions as trusted in InstallVerifier",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "48 8B 53 10 48 89 F9 E8 ?? ?? ?? ?? 84 C0 ?? ?? E8 ?? ?? ?? ?? 89 C1 80 F1 01 48 85 F6",
+              "edits": [
+                {
+                  "offset": 14,
+                  "original": "75 25",
+                  "patched": "EB 25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "crx-signature-accept",
+          "title": "Ignore CRX3 signature verification failure in the extension install path",
+          "required": true,
+          "signatures": [
+            {
+              "pattern": "48 8D 8C 24 C0 00 00 00 48 8D 94 24 38 03 00 00 4C 8D 84 24 C0 01 00 00 E8 ?? ?? ?? ?? BD 07 00 00 00 84 C0 ?? ?? ?? ?? ?? ?? 48 0F BE 84 24 F7 01 00 00",
+              "edits": [
+                {
+                  "offset": 36,
+                  "original": "0F 84 FA 00 00 00",
+                  "patched": "90 90 90 90 90 90"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

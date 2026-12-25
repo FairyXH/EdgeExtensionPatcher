@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="EdgeExtensionPatcher.Core/EdgeExtensionPatcher.Core.csproj" />
+  <Project Path="EdgeExtensionPatcher.Tests/EdgeExtensionPatcher.Tests.csproj" />
+  <Project Path="EdgeExtensionPatcher/EdgeExtensionPatcher.csproj" />
+</Solution>

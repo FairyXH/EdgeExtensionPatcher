@@ -1,0 +1,27 @@
+# Build outputs
+bin/
+obj/
+dist/
+TestResults/
+publish/
+*.user
+*.suo
+*.cache
+
+# Logs, local analysis artifacts and test fixtures
+logs/
+*.log
+*.tmp
+*.temp
+
+# Visual Studio / Rider
+.vs/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python analysis cache
+__pycache__/
+*.pyc

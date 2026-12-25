@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>EdgeExtensionPatcher.Core</RootNamespace>
+    <AssemblyName>EdgeExtensionPatcher.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Rules\edge-rules.json" LogicalName="EdgeExtensionPatcher.Core.Rules.edge-rules.json" />
+  </ItemGroup>
+
+</Project>
