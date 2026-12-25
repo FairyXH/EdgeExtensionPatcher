@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "EdgePatcher Test Extension",
+  "version": "1.0.0",
+  "description": "Minimal unpacked extension used by local patcher verification.",
+  "background": {
+    "service_worker": "background.js"
+  }
+}
