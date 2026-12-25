@@ -43,7 +43,7 @@ public sealed class CatalogAndRealDllTests
             Assert.Equal(7, before.Rules.Count);
             Assert.All(before.Rules, r => Assert.Equal(RuleState.Original, r.State));
 
-            var patched = service.Patch(copyPath, checkEdgeProcess: false);
+            var patched = service.Patch(copyPath, terminateEdgeProcesses: false);
             Assert.True(patched.Changed);
             Assert.Equal(PatchState.Patched, patched.After.State);
             Assert.Equal("2d6aac20004cfad619c78b3084b9b09d0b8837386a36f175ff50f3bd7bfbdfdc", patched.After.Sha256);
@@ -51,10 +51,10 @@ public sealed class CatalogAndRealDllTests
             Assert.True(File.Exists(patched.BackupPath));
             Assert.Equal(originalHash, TestSupport.Sha256(File.ReadAllBytes(patched.BackupPath)));
 
-            var again = service.Patch(copyPath, checkEdgeProcess: false);
+            var again = service.Patch(copyPath, terminateEdgeProcesses: false);
             Assert.False(again.Changed);
 
-            var restored = service.Restore(copyPath, checkEdgeProcess: false);
+            var restored = service.Restore(copyPath, terminateEdgeProcesses: false);
             Assert.True(restored.Changed);
             Assert.True(restored.Restored);
             Assert.Equal(PatchState.Original, restored.After.State);

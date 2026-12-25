@@ -340,8 +340,8 @@ public sealed class MainForm : Form
             "  • 强制开启开发人员模式并禁止关闭；\r\n" +
             "  • 移除“禁用开发人员模式扩展”启动弹窗；\r\n" +
             "  • 放宽商店信任与 CRX 密码学签名校验，允许安装任意签名/无效签名的扩展。\r\n\r\n" +
-            "这会明显降低扩展安装的安全边界，请仅从可信来源获取扩展。\r\n" +
-            "请先完全退出 Microsoft Edge。是否继续？";
+            "这会明显降低扩展安装的安全边界，请仅从可信来源获取扩展。\r\n\r\n" +
+            "修补前将自动结束全部 msedge.exe 进程（含后台/托盘），未保存的页面内容可能丢失。是否继续？";
 
         if (MessageBox.Show(this, confirmation, "确认修补", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
@@ -352,7 +352,7 @@ public sealed class MainForm : Form
         try
         {
             var progress = new Progress<string>(text => _statusLabel.Text = text);
-            var result = await Task.Run(() => _service.Patch(_selectedPath, checkEdgeProcess: true, progress));
+            var result = await Task.Run(() => _service.Patch(_selectedPath, terminateEdgeProcesses: true, progress));
             _current = result.After;
             UpdateUi();
 
@@ -401,7 +401,7 @@ public sealed class MainForm : Form
 
         if (MessageBox.Show(
                 this,
-                $"将从以下备份还原 msedge.dll：\r\n{_current.BackupPath}\r\n\r\n请先完全退出 Microsoft Edge。是否继续？",
+                $"将从以下备份还原 msedge.dll：\r\n{_current.BackupPath}\r\n\r\n还原前将自动结束全部 msedge.exe 进程（含后台/托盘），未保存的页面内容可能丢失。是否继续？",
                 "确认还原",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question,
@@ -414,7 +414,7 @@ public sealed class MainForm : Form
         try
         {
             var progress = new Progress<string>(text => _statusLabel.Text = text);
-            var result = await Task.Run(() => _service.Restore(_selectedPath, checkEdgeProcess: true, progress));
+            var result = await Task.Run(() => _service.Restore(_selectedPath, terminateEdgeProcesses: true, progress));
             _current = result.After;
             MessageBox.Show(
                 this,
@@ -524,7 +524,7 @@ public sealed class MainForm : Form
 
         var running = EdgePatchService.GetRunningEdgeProcessCount();
         _statusLabel.Text = running > 0
-            ? $"检测到 {running} 个 msedge.exe 进程；修补前请完全退出 Edge。"
+            ? $"检测到 {running} 个 msedge.exe 进程；修补前将自动结束全部进程。"
             : "就绪。";
 
         UpdateActionButtons();

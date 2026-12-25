@@ -23,15 +23,94 @@ public sealed class EdgePatchService
 
     public string GetBackupPath(string dllPath) => dllPath + BackupSuffix;
 
-    public static int GetRunningEdgeProcessCount()
+    public static int GetRunningEdgeProcessCount() => CountProcessesByName("msedge");
+
+    internal static int CountProcessesByName(string processName)
     {
         try
         {
-            return Process.GetProcessesByName("msedge").Length;
+            var processes = Process.GetProcessesByName(processName);
+            var count = processes.Length;
+            foreach (var process in processes)
+            {
+                process.Dispose();
+            }
+
+            return count;
         }
         catch
         {
             return 0;
+        }
+    }
+
+    public static void TerminateAllEdgeProcesses(IProgress<string>? progress = null)
+    {
+        TerminateProcessesByName("msedge", progress, TimeSpan.FromSeconds(15));
+    }
+
+    internal static void TerminateProcessesByName(
+        string processName,
+        IProgress<string>? progress = null,
+        TimeSpan? timeout = null)
+    {
+        var initial = Process.GetProcessesByName(processName);
+        if (initial.Length == 0)
+        {
+            progress?.Report($"未检测到运行中的 {processName}.exe。");
+            return;
+        }
+
+        var initialCount = initial.Length;
+        foreach (var process in initial)
+        {
+            process.Dispose();
+        }
+
+        progress?.Report($"正在结束 {initialCount} 个 {processName}.exe 进程（含后台进程）...");
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            var processes = Process.GetProcessesByName(processName);
+            if (processes.Length == 0)
+            {
+                progress?.Report($"{processName}.exe 已全部结束，DLL 占用已释放。");
+                return;
+            }
+
+            foreach (var process in processes)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // A process may exit between enumeration and Kill; retry until the deadline.
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                var remaining = CountProcessesByName(processName);
+                if (remaining == 0)
+                {
+                    progress?.Report($"{processName}.exe 已全部结束，DLL 占用已释放。");
+                    return;
+                }
+
+                throw new EdgePatchException(
+                    $"无法结束全部 {processName}.exe 进程（仍有 {remaining} 个）。请以管理员身份重试或手动关闭。");
+            }
+
+            Thread.Sleep(250);
         }
     }
 
@@ -47,7 +126,7 @@ public sealed class EdgePatchService
         return Analyze(data, fullPath, includeBackup: true).Inspection;
     }
 
-    public PatchResult Patch(string dllPath, bool checkEdgeProcess = true, IProgress<string>? progress = null)
+    public PatchResult Patch(string dllPath, bool terminateEdgeProcesses = true, IProgress<string>? progress = null)
     {
         var fullPath = Path.GetFullPath(dllPath);
         if (!File.Exists(fullPath))
@@ -55,9 +134,9 @@ public sealed class EdgePatchService
             throw new EdgePatchException($"文件不存在：{fullPath}");
         }
 
-        if (checkEdgeProcess)
+        if (terminateEdgeProcesses)
         {
-            EnsureEdgeNotRunning();
+            TerminateAllEdgeProcesses(progress);
         }
 
         progress?.Report("读取并校验 msedge.dll ...");
@@ -121,7 +200,7 @@ public sealed class EdgePatchService
         catch (Exception ex)
         {
             TryDelete(tempPath);
-            throw new EdgePatchException($"替换 msedge.dll 失败（请确认 Edge 已完全退出且有管理员权限）：{ex.Message}", ex);
+            throw new EdgePatchException($"替换 msedge.dll 失败（请确认 msedge.exe 已全部结束且有管理员权限）：{ex.Message}", ex);
         }
         finally
         {
@@ -145,7 +224,7 @@ public sealed class EdgePatchService
         };
     }
 
-    public PatchResult Restore(string dllPath, bool checkEdgeProcess = true, IProgress<string>? progress = null)
+    public PatchResult Restore(string dllPath, bool terminateEdgeProcesses = true, IProgress<string>? progress = null)
     {
         var fullPath = Path.GetFullPath(dllPath);
         if (!File.Exists(fullPath))
@@ -153,9 +232,9 @@ public sealed class EdgePatchService
             throw new EdgePatchException($"文件不存在：{fullPath}");
         }
 
-        if (checkEdgeProcess)
+        if (terminateEdgeProcesses)
         {
-            EnsureEdgeNotRunning();
+            TerminateAllEdgeProcesses(progress);
         }
 
         var backupPath = GetBackupPath(fullPath);
@@ -202,7 +281,7 @@ public sealed class EdgePatchService
         catch (Exception ex)
         {
             TryDelete(tempPath);
-            throw new EdgePatchException($"还原 msedge.dll 失败（请确认 Edge 已完全退出且有管理员权限）：{ex.Message}", ex);
+            throw new EdgePatchException($"还原 msedge.dll 失败（请确认 msedge.exe 已全部结束且有管理员权限）：{ex.Message}", ex);
         }
         finally
         {
@@ -372,14 +451,6 @@ public sealed class EdgePatchService
         };
     }
 
-    private static void EnsureEdgeNotRunning()
-    {
-        var count = GetRunningEdgeProcessCount();
-        if (count > 0)
-        {
-            throw new EdgePatchException($"检测到 {count} 个 msedge.exe 进程正在运行。请完全退出 Microsoft Edge 后重试。");
-        }
-    }
 
     private static void EnsureDiskSpace(string targetPath, long fileLength)
     {

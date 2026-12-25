@@ -20,7 +20,7 @@ public sealed class PatchServiceTests
         Assert.True(before.IsTestedBuild);
         Assert.All(before.Rules, r => Assert.Equal(RuleState.Original, r.State));
 
-        var result = service.Patch(path, checkEdgeProcess: false);
+        var result = service.Patch(path, terminateEdgeProcesses: false);
         Assert.True(result.Changed);
         Assert.Equal(PatchState.Patched, result.After.State);
         Assert.Equal(TestSupport.Sha256(patched), result.After.Sha256);
@@ -29,12 +29,12 @@ public sealed class PatchServiceTests
         Assert.Equal(patched, File.ReadAllBytes(path));
         Assert.All(result.After.Rules, r => Assert.Equal(RuleState.Patched, r.State));
 
-        var again = service.Patch(path, checkEdgeProcess: false);
+        var again = service.Patch(path, terminateEdgeProcesses: false);
         Assert.False(again.Changed);
         Assert.Equal(PatchState.Patched, again.After.State);
         Assert.Equal(patched, File.ReadAllBytes(path));
 
-        var restored = service.Restore(path, checkEdgeProcess: false);
+        var restored = service.Restore(path, terminateEdgeProcesses: false);
         Assert.True(restored.Changed);
         Assert.True(restored.Restored);
         Assert.Equal(PatchState.Original, restored.After.State);
@@ -58,7 +58,7 @@ public sealed class PatchServiceTests
         Assert.False(result.IsSupported);
         Assert.Contains(result.Rules, r => r.RuleId == "rule-two" && r.State == RuleState.Ambiguous);
         Assert.False(File.Exists(path + EdgePatchService.BackupSuffix));
-        Assert.Throws<EdgePatchException>(() => service.Patch(path, checkEdgeProcess: false));
+        Assert.Throws<EdgePatchException>(() => service.Patch(path, terminateEdgeProcesses: false));
     }
 
     [Fact]
@@ -73,12 +73,12 @@ public sealed class PatchServiceTests
 
         var result = service.Inspect(path);
         Assert.Equal(PatchState.Unsupported, result.State);
-        Assert.Throws<EdgePatchException>(() => service.Patch(path, checkEdgeProcess: false));
+        Assert.Throws<EdgePatchException>(() => service.Patch(path, terminateEdgeProcesses: false));
         Assert.Equal(corrupted, File.ReadAllBytes(path));
 
         temp.Write("msedge.dll", original);
         temp.Write("msedge.dll" + EdgePatchService.BackupSuffix, new byte[] { 1, 2, 3, 4 });
-        Assert.Throws<EdgePatchException>(() => service.Patch(path, checkEdgeProcess: false));
+        Assert.Throws<EdgePatchException>(() => service.Patch(path, terminateEdgeProcesses: false));
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
@@ -90,10 +90,10 @@ public sealed class PatchServiceTests
         var patched = TestSupport.BuildPatchedSynthetic(original);
         var path = temp.Write("msedge.dll", original);
         var service = CreateService(original, patched);
-        var result = service.Patch(path, checkEdgeProcess: false);
+        var result = service.Patch(path, terminateEdgeProcesses: false);
 
         File.WriteAllBytes(result.BackupPath, new byte[] { 9, 9, 9, 9 });
-        Assert.Throws<EdgePatchException>(() => service.Restore(path, checkEdgeProcess: false));
+        Assert.Throws<EdgePatchException>(() => service.Restore(path, terminateEdgeProcesses: false));
         Assert.Equal(patched, File.ReadAllBytes(path));
     }
 
@@ -108,7 +108,7 @@ public sealed class PatchServiceTests
         var service = new EdgePatchService(RuleCatalog.FromProfiles([profile]));
         var path = temp.Write("msedge.dll", original);
 
-        Assert.Throws<EdgePatchException>(() => service.Patch(path, checkEdgeProcess: false));
+        Assert.Throws<EdgePatchException>(() => service.Patch(path, terminateEdgeProcesses: false));
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.False(File.Exists(path + EdgePatchService.BackupSuffix));
     }

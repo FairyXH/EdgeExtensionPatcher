@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Rules\edge-rules.json" LogicalName="EdgeExtensionPatcher.Core.Rules.edge-rules.json" />
+    <InternalsVisibleTo Include="EdgeExtensionPatcher.Tests" />
   </ItemGroup>
 
 </Project>

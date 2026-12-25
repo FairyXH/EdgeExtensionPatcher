@@ -26,7 +26,7 @@ Lightweight Windows disk patcher for the locally installed Microsoft Edge `msedg
   - `PeImage.cs`: PE32+ x64 parser, `.text` locator.
   - `PatchRuleEngine.cs`: evaluates every signature; dedupes same-address matches; rejects missing/ambiguous/mixed states; applies edits only when all rules are `Original`.
   - `RuleCatalog.cs`: loads embedded JSON + optional local `rules.local.json` (same schema, replaces by profile id); validates edit lengths/offsets.
-  - `EdgePatchService.cs`: `Inspect` / `Patch` / `Restore`; backup `msedge.dll.edgepatcher.bak`; durable temp write + `File.Replace`; readback verification; refuses patch while any `msedge` process runs (unless `checkEdgeProcess:false` for tests).
+  - `EdgePatchService.cs`: `Inspect` / `Patch` / `Restore`; backup `msedge.dll.edgepatcher.bak`; durable temp write + `File.Replace`; readback verification; `Patch`/`Restore` call `TerminateAllEdgeProcesses` first by default to kill every `msedge.exe` (including background processes) and wait for DLL release; pass `terminateEdgeProcesses:false` in tests.
   - `EdgeLocator.cs`: enumerates standard Edge Application version folders and picks highest version containing `msedge.dll`.
 - `EdgeExtensionPatcher/`: WinForms UI; auto-detect/browse; status and rule list; patch/restore with confirmation; requires UAC admin; accepts optional [path] argument for preselecting a DLL.
 - `EdgeExtensionPatcher.Tests/`: xUnit; real DLL test gated by `EDGE_PATCHER_REAL_DLL`.
@@ -62,11 +62,12 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## Verification notes
 
-See `docs/VERIFICATION.md`. Summary: 12 unit tests pass; real DLL copy test passed; isolated Edge copy confirmed dev mode is checked, cannot be toggled off, load-unpacked works, and no warning bubble appears with an unpacked extension loaded. CRX drag/drop install was not exercised end-to-end because CDP cannot populate Chromium's browser-process `DropData`; those two rules are verified statically and via state/byte checks.
+See `docs/VERIFICATION.md`. Summary: 13 unit tests pass; real DLL copy test passed; isolated Edge copy confirmed dev mode is checked, cannot be toggled off, load-unpacked works, and no warning bubble appears with an unpacked extension loaded. CRX drag/drop install was not exercised end-to-end because CDP cannot populate Chromium's browser-process `DropData`; those two rules are verified statically and via state/byte checks.
 
 ## Known issues / next steps
 
 - If Edge updates beyond `151.x`, add a profile/rule pack to `rules.local.json` after re-running the analysis with `tools/analyze.py`; do not simply copy offsets.
 - The UI currently knows “unpacked extension” and real DLL copy tests; CRX install path should be manually tested by the user with an actual OS drag onto `edge://extensions` when convenient.
+- Automatic termination of all `msedge.exe` processes was added by request and is covered by code review/build; it was not live-tested against the user's active Edge session to avoid closing their browser.
 - Widevine/DRM and AV behavior after patching not tested.
 - `logs/` is gitignored; test copies/profiles there are disposable.

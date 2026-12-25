@@ -7,7 +7,7 @@ Target build: Microsoft Edge `151.0.4129.93` x64
 
 ```text
 dotnet test .\EdgeExtensionPatcher.Tests\EdgeExtensionPatcher.Tests.csproj -c Release
-Passed: 12, Failed: 0
+Passed: 13, Failed: 0
 ```
 
 Covered:
@@ -20,6 +20,7 @@ Covered:
 - corrupted target rejection;
 - invalid/stale backup rejection;
 - tested-build patched hash mismatch rejection;
+- generic process termination helper kills a running synthetic process by name;
 - default Edge 151 catalog contains 7 rules.
 
 Real DLL copy test:
@@ -58,6 +59,7 @@ A copy of the full version directory was patched to the same hash and launched w
 - **Other Edge versions**: only `151.0.4129.93` was manually tested. `rules.local.json` and version ranges exist for adding point releases; untested builds are only accepted when every required signature matches uniquely.
 - **Widevine/DRM** behavior after disk patch was not tested.
 - **UI patch/restore flow via native file picker** was exercised only through the core service and path-argument launch; the patched-copy UI showed the expected `已修补` state and backup absence handling.
+- **Automatic termination of all `msedge.exe` processes** is implemented in `TerminateAllEdgeProcesses` and called before patch/restore by default. The kill/wait loop is unit-tested with a synthetic process name; it was not live-tested against the active desktop Edge session during development (to avoid closing the user's open browser).
 
 The installed production DLL was **not** modified during verification. Final check:
 
